@@ -33,7 +33,6 @@ import {
   Search,
   RefreshCw,
   Smartphone,
-  QrCode,
   ExternalLink
 } from 'lucide-react';
 import { 
@@ -60,8 +59,6 @@ import { parseWhatsAppPropertyMessage } from '../../utils/whatsappPropertyParser
 import {
   fetchRecentInboundPropertyMessages,
   WhatsAppInboundPropertyMessage,
-  fetchWhatsAppSessions,
-  WhatsAppSession
 } from '../../services/whatsappService';
 
 interface AddPropertyModalProps {
@@ -98,7 +95,6 @@ export const AddPropertyModal: React.FC<AddPropertyModalProps> = ({
   onSaveProperty,
   initialPrefill,
   defaultOpenWhatsAppImport = false,
-  onOpenWhatsAppConnect
 }) => {
   if (!isOpen) return null;
 
@@ -111,7 +107,6 @@ export const AddPropertyModal: React.FC<AddPropertyModalProps> = ({
   const [whatsappImportTab, setWhatsappImportTab] = useState<'direct' | 'paste'>('direct');
   const [inboundMessages, setInboundMessages] = useState<WhatsAppInboundPropertyMessage[]>([]);
   const [isLoadingInbound, setIsLoadingInbound] = useState(false);
-  const [activeSession, setActiveSession] = useState<WhatsAppSession | null>(null);
   const [searchInboundTerm, setSearchInboundTerm] = useState('');
   const [selectedInboundId, setSelectedInboundId] = useState<string | null>(null);
   const [whatsappRawText, setWhatsappRawText] = useState('');
@@ -233,16 +228,12 @@ export const AddPropertyModal: React.FC<AddPropertyModalProps> = ({
     }
   }, [initialPrefill]);
 
-  // Load live inbound WhatsApp messages from CRM line
+  // Load live inbound WhatsApp messages from CRM inbox
   const loadInboundMessages = useCallback(async () => {
     setIsLoadingInbound(true);
     try {
-      const [{ messages }, { activeSession: session }] = await Promise.all([
-        fetchRecentInboundPropertyMessages(),
-        fetchWhatsAppSessions()
-      ]);
+      const { messages } = await fetchRecentInboundPropertyMessages();
       setInboundMessages(messages);
-      setActiveSession(session);
     } catch (err) {
       console.warn('Error loading inbound WhatsApp messages:', err);
     } finally {
@@ -691,20 +682,11 @@ export const AddPropertyModal: React.FC<AddPropertyModalProps> = ({
 
             {isWhatsAppImporterOpen && (
               <div className="mt-3 pt-3 border-t border-emerald-200/70 space-y-3 animate-in fade-in">
-                {/* Connection Status Bar */}
+                {/* Action Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white/80 border border-emerald-100">
-                  <div className="flex items-center gap-2">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                    </span>
-                    <span className="text-[11px] font-bold text-slate-700">
-                      CRM WhatsApp Line: <span className="text-emerald-700 font-extrabold">+91 89560 40220</span>
-                    </span>
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">
-                      Listening
-                    </span>
-                  </div>
+                  <span className="text-[11px] font-bold text-slate-700">
+                    Forward listings to <span className="text-emerald-700 font-extrabold">+91 89560 40220</span>
+                  </span>
 
                   <div className="flex items-center gap-2">
                     <button

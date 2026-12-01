@@ -15,7 +15,6 @@ import { SiteVisitsDesk } from './components/visits/SiteVisitsModal';
 import { DataToolsModal } from './components/common/DataToolsModal';
 import { DealCalculatorModal } from './components/tools/DealCalculatorModal';
 import { WhatsAppTemplatesModal } from './components/tools/WhatsAppTemplatesModal';
-import { WhatsAppConnectModal } from './components/whatsapp/WhatsAppConnectModal';
 import { LeadWhatsAppWindow } from './components/whatsapp/LeadWhatsAppWindow';
 import { WebsiteApiModal } from './components/tools/WebsiteApiModal';
 import { WhatsAppPropertyInboxModal } from './components/properties/WhatsAppPropertyInboxModal';
@@ -46,7 +45,6 @@ import {
 } from './types/crm';
 import { Building2, ArrowRight } from 'lucide-react';
 import { updateDynamicKnowledgeBase } from './services/knowledgeBaseService';
-import { fetchWhatsAppSessions } from './services/whatsappService';
 
 export function App() {
   const { user, profiles, isLoading: authLoading, isLiveSupabase, signOut } = useAuth();
@@ -74,14 +72,12 @@ export function App() {
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
-  const [isWhatsAppConnectOpen, setIsWhatsAppConnectOpen] = useState(false);
   const [isWhatsAppPropertyInboxOpen, setIsWhatsAppPropertyInboxOpen] = useState(false);
   const [isWebsiteApiOpen, setIsWebsiteApiOpen] = useState(false);
   const [propertyPrefill, setPropertyPrefill] = useState<Partial<ResaleProperty> | null>(null);
   const [openWithWhatsAppImport, setOpenWithWhatsAppImport] = useState(false);
   const [whatsAppLead, setWhatsAppLead] = useState<ResaleLead | null>(null);
   const [whatsAppDraft, setWhatsAppDraft] = useState<string | null>(null);
-  const [whatsAppLive, setWhatsAppLive] = useState(false);
 
   const [activeLead, setActiveLead] = useState<ResaleLead | null>(null);
   const [activeProperty, setActiveProperty] = useState<ResaleProperty | null>(null);
@@ -155,21 +151,6 @@ export function App() {
       reloadData();
     }
   }, [user, reloadData]);
-
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    fetchWhatsAppSessions()
-      .then((res) => {
-        if (!cancelled) setWhatsAppLive(res.sessions.some((s) => s.status === 'connected') || Boolean(res.activeSession && res.activeSession.status === 'connected'));
-      })
-      .catch(() => {
-        if (!cancelled) setWhatsAppLive(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user, isWhatsAppConnectOpen, whatsAppLead]);
 
   const openWhatsAppForLead = useCallback((lead: ResaleLead, draft?: string) => {
     setWhatsAppDraft(draft || null);
@@ -447,13 +428,11 @@ export function App() {
         onOpenCalculator={() => setIsCalculatorOpen(true)}
         onOpenTemplates={() => setIsTemplatesOpen(true)}
         onOpenBackup={() => setIsBackupOpen(true)}
-        onOpenWhatsAppConnect={() => setIsWhatsAppConnectOpen(true)}
         onOpenWebsiteApi={() => setIsWebsiteApiOpen(true)}
         totalLeads={leads.length}
         totalProperties={properties.length}
         currentUser={user}
         isLiveSupabase={isLiveSupabase}
-        whatsAppLive={whatsAppLive}
         onSignOut={signOut}
       />
 
@@ -470,7 +449,6 @@ export function App() {
           onOpenAddProperty={() => setIsAddPropertyOpen(true)}
           onOpenCalculator={() => setIsCalculatorOpen(true)}
           onOpenTemplates={() => setIsTemplatesOpen(true)}
-          onOpenWhatsAppConnect={() => setIsWhatsAppConnectOpen(true)}
           onRefreshSync={reloadData}
           isSyncing={isSyncing}
           isLiveSupabase={isLiveSupabase}
@@ -478,7 +456,6 @@ export function App() {
           onToggleDesk={handleToggleDesk}
           currentUser={user}
           onSignOut={signOut}
-          whatsAppLive={whatsAppLive}
         />
 
         {/* Desk Switcher Context Strip */}
@@ -546,7 +523,6 @@ export function App() {
                 setIsAddPropertyOpen(true);
               }}
               onOpenWhatsAppPropertyInbox={() => setIsWhatsAppPropertyInboxOpen(true)}
-              onOpenWhatsAppConnect={() => setIsWhatsAppConnectOpen(true)}
               onViewProperty={setActiveProperty}
               onUpdatePropertyStatus={handleUpdatePropertyStatus}
               onDeleteProperty={handleDeleteProperty}
@@ -607,7 +583,6 @@ export function App() {
           onSaveProperty={handleSaveProperty}
           initialPrefill={propertyPrefill}
           defaultOpenWhatsAppImport={openWithWhatsAppImport}
-          onOpenWhatsAppConnect={() => setIsWhatsAppConnectOpen(true)}
         />
       )}
 
@@ -624,7 +599,6 @@ export function App() {
             await handleSaveProperty(newProp);
             showNotification('Property published from WhatsApp directly to CRM inventory!', 'ok');
           }}
-          onOpenWhatsAppConnect={() => setIsWhatsAppConnectOpen(true)}
         />
       )}
 
@@ -655,7 +629,6 @@ export function App() {
             setWhatsAppLead(null);
             setWhatsAppDraft(null);
           }}
-          onConnect={() => setIsWhatsAppConnectOpen(true)}
           variant="overlay"
           initialDraft={whatsAppDraft}
           properties={properties}
@@ -700,13 +673,6 @@ export function App() {
         <WhatsAppTemplatesModal
           isOpen={isTemplatesOpen}
           onClose={() => setIsTemplatesOpen(false)}
-        />
-      )}
-
-      {isWhatsAppConnectOpen && (
-        <WhatsAppConnectModal
-          isOpen={isWhatsAppConnectOpen}
-          onClose={() => setIsWhatsAppConnectOpen(false)}
         />
       )}
 

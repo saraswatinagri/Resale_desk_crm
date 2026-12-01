@@ -1,7 +1,6 @@
-import React, { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import { toast } from '../utils/toast';
 import type { ResaleLead } from '../types/crm';
-import { WhatsAppConnectModal } from '../components/whatsapp/WhatsAppConnectModal';
 
 export interface LeadWhatsAppActionOptions {
   e?: React.MouseEvent;
@@ -10,12 +9,10 @@ export interface LeadWhatsAppActionOptions {
 
 /**
  * Shared WhatsApp action hook replicating Saraswati Nagri CRM workflow.
- * Always opens in-CRM WhatsApp window or connection modal. Never navigates away.
+ * Opens in-CRM WhatsApp chat window directly while backend handles gateway dispatch.
  */
 export function useLeadWhatsAppAction(onOpenCrmChat?: (lead: ResaleLead) => void) {
-  const [modalOpen, setModalOpen] = useState(false);
   const [activeLead, setActiveLead] = useState<ResaleLead | null>(null);
-  const pendingLeadRef = useRef<ResaleLead | null>(null);
 
   const startWhatsAppForLead = useCallback(
     (lead: ResaleLead, opts?: LeadWhatsAppActionOptions) => {
@@ -26,13 +23,6 @@ export function useLeadWhatsAppAction(onOpenCrmChat?: (lead: ResaleLead) => void
         return;
       }
 
-      if (opts?.forceConnectModal) {
-        pendingLeadRef.current = lead;
-        setModalOpen(true);
-        return;
-      }
-
-      // Set active lead to open in-CRM WhatsApp Window
       setActiveLead(lead);
       if (onOpenCrmChat) {
         onOpenCrmChat(lead);
@@ -41,35 +31,17 @@ export function useLeadWhatsAppAction(onOpenCrmChat?: (lead: ResaleLead) => void
     [onOpenCrmChat]
   );
 
-  const handleConnected = useCallback(() => {
-    setModalOpen(false);
-    const lead = pendingLeadRef.current;
-    if (lead) {
-      setActiveLead(lead);
-      if (onOpenCrmChat) onOpenCrmChat(lead);
-    }
-    pendingLeadRef.current = null;
-    toast.success('WhatsApp session connected!');
-  }, [onOpenCrmChat]);
-
   const closeChat = useCallback(() => {
     setActiveLead(null);
   }, []);
 
-  const connectModal = (
-    <WhatsAppConnectModal
-      isOpen={modalOpen}
-      onClose={() => setModalOpen(false)}
-    />
-  );
-
   return {
     startWhatsAppForLead,
-    connectModal,
+    connectModal: null,
     activeLead,
     setActiveLead,
     isChatOpen: Boolean(activeLead),
     closeChat,
-    openConnectModal: () => setModalOpen(true),
+    openConnectModal: () => {},
   };
 }

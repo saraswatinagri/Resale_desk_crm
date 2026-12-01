@@ -17,7 +17,6 @@ import {
   Filter,
   Check,
   Smartphone,
-  QrCode,
   ArrowRight,
   Info
 } from 'lucide-react';
@@ -25,8 +24,6 @@ import { ResaleProperty, LegalAudit } from '../../types/crm';
 import {
   fetchRecentInboundPropertyMessages,
   WhatsAppInboundPropertyMessage,
-  fetchWhatsAppSessions,
-  WhatsAppSession
 } from '../../services/whatsappService';
 import { formatIndianCurrency, generateWhatsAppLink } from '../../utils/formatters';
 import { NAGPUR_LOCALITIES } from '../../data/constants';
@@ -44,11 +41,9 @@ export const WhatsAppPropertyInboxModal: React.FC<WhatsAppPropertyInboxModalProp
   onClose,
   onInsertIntoForm,
   onQuickPublish,
-  onOpenWhatsAppConnect
 }) => {
   const [messages, setMessages] = useState<WhatsAppInboundPropertyMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeSession, setActiveSession] = useState<WhatsAppSession | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'flat' | 'plot' | 'house_villa' | 'shop' | 'commercial'>('all');
   const [publishedIds, setPublishedIds] = useState<Set<string>>(new Set());
@@ -58,12 +53,8 @@ export const WhatsAppPropertyInboxModal: React.FC<WhatsAppPropertyInboxModalProp
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [{ messages: msgList }, { activeSession: session }] = await Promise.all([
-        fetchRecentInboundPropertyMessages(),
-        fetchWhatsAppSessions()
-      ]);
+      const { messages: msgList } = await fetchRecentInboundPropertyMessages();
       setMessages(msgList);
-      setActiveSession(session);
     } catch (err) {
       console.error('Failed to load WhatsApp property inbox:', err);
     } finally {
@@ -261,37 +252,22 @@ export const WhatsAppPropertyInboxModal: React.FC<WhatsAppPropertyInboxModalProp
           </div>
         </div>
 
-        {/* Live Line Status Banner & Forwarding Callout */}
-        <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                activeSession?.status === 'connected' ? 'bg-emerald-400' : 'bg-amber-400'
-              }`} />
-              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                activeSession?.status === 'connected' ? 'bg-emerald-500' : 'bg-amber-500'
-              }`} />
-            </span>
-            <span className="text-xs font-bold text-slate-700">
-              Gateway Line: <strong className="text-emerald-700 font-extrabold">+91 89560 40220</strong>
-            </span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold">
-              {activeSession?.status === 'connected' ? 'Connected & Listening' : 'Online / Paired'}
-            </span>
-          </div>
+        {/* Forwarding Quick Action */}
+        <div className="px-4 py-2 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
+          <span className="text-[11px] font-semibold text-slate-600">
+            Incoming WhatsApp property messages are automatically parsed for 1-click listing.
+          </span>
 
-          <div className="flex items-center gap-2">
-            <a
-              href="https://wa.me/918956040220?text=Listing%20for%20resale%20Nagpur"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100 transition-colors"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span>Forward to +91 89560 40220</span>
-              <ExternalLink className="w-3 h-3 ml-0.5" />
-            </a>
-          </div>
+          <a
+            href="https://wa.me/918956040220?text=Listing%20for%20resale%20Nagpur"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100 transition-colors"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>Forward to +91 89560 40220</span>
+            <ExternalLink className="w-3 h-3 ml-0.5" />
+          </a>
         </div>
 
         {/* Filter & Search Bar */}
