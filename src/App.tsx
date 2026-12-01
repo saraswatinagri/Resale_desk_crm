@@ -5,6 +5,7 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { DashboardOverview } from './components/dashboard/DashboardOverview';
 import { LeadsDesk } from './components/leads/LeadsDesk';
 import { AddLeadModal } from './components/leads/AddLeadModal';
+import { OfficeCallModal } from './components/leads/OfficeCallModal';
 import { LeadDetailModal } from './components/leads/LeadDetailModal';
 import { PropertiesDesk } from './components/properties/PropertiesDesk';
 import { AddPropertyModal } from './components/properties/AddPropertyModal';
@@ -20,6 +21,7 @@ import { WebsiteApiModal } from './components/tools/WebsiteApiModal';
 import { WhatsAppPropertyInboxModal } from './components/properties/WhatsAppPropertyInboxModal';
 import { storage } from './services/storage';
 import { useAuth } from './lib/auth-context';
+import { categoryToPlotInterest } from './lib/resale';
 import {
   addCallLogInSupabase,
   createLeadInSupabase,
@@ -67,6 +69,7 @@ export function App() {
 
   // Modals & Drawers
   const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
+  const [isOfficeCallOpen, setIsOfficeCallOpen] = useState(false);
   const [isAddPropertyOpen, setIsAddPropertyOpen] = useState(false);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
@@ -236,7 +239,7 @@ export function App() {
               ? 'Wants to Rent Out Their Property'
               : 'Wants to Sell Their Property (House/Villa/Farm)',
             propertyCategory: newPropertyData.category,
-            plotInterest: newPropertyData.category === 'flat' ? 'Flat' : newPropertyData.category === 'house_villa' ? 'House/Villa' : 'Plot',
+            plotInterest: categoryToPlotInterest(newPropertyData.category),
             bhkPreference: [newPropertyData.bhk || '3 BHK'],
             preferredLocalities: [newPropertyData.locality],
             budgetDisplay: newPropertyData.price,
@@ -463,6 +466,7 @@ export function App() {
         <Navbar
           currentTab={currentTab}
           onOpenAddLead={() => setIsAddLeadOpen(true)}
+          onOpenOfficeCall={() => setIsOfficeCallOpen(true)}
           onOpenAddProperty={() => setIsAddPropertyOpen(true)}
           onOpenCalculator={() => setIsCalculatorOpen(true)}
           onOpenTemplates={() => setIsTemplatesOpen(true)}
@@ -573,6 +577,15 @@ export function App() {
       </div>
 
       {/* Conditionally Mounted Modals */}
+      {isOfficeCallOpen && (
+        <OfficeCallModal
+          isOpen={isOfficeCallOpen}
+          onClose={() => setIsOfficeCallOpen(false)}
+          existingLeads={leads}
+          onSaveLead={handleSaveLead}
+        />
+      )}
+
       {isAddLeadOpen && (
         <AddLeadModal
           isOpen={isAddLeadOpen}

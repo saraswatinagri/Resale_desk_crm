@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS public.resale_properties (
   property_code TEXT UNIQUE,
   title TEXT NOT NULL,
   transaction_type TEXT NOT NULL DEFAULT 'resale' CHECK (transaction_type IN ('resale', 'rent')),
-  category TEXT NOT NULL DEFAULT 'flat' CHECK (category IN ('flat', 'house_villa', 'plot', 'commercial', 'farmhouse')),
+  category TEXT NOT NULL DEFAULT 'flat' CHECK (category IN ('flat', 'house_villa', 'plot', 'shop', 'commercial', 'farmhouse')),
   locality TEXT NOT NULL,
   corridor TEXT NOT NULL DEFAULT 'South Nagpur',
   address TEXT NOT NULL,

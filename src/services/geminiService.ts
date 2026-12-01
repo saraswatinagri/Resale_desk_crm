@@ -270,7 +270,7 @@ export async function extractPropertyDetailsWithGemini(
   customApiKey?: string
 ): Promise<{
   title?: string;
-  category?: 'flat' | 'plot' | 'house_villa' | 'commercial';
+  category?: 'flat' | 'plot' | 'house_villa' | 'shop' | 'commercial';
   transactionType?: 'resale' | 'rent';
   locality?: string;
   areaSqFt?: number;
@@ -300,7 +300,7 @@ Rules:
 2. Structure:
 {
   "title": string,
-  "category": "flat" | "plot" | "house_villa" | "commercial",
+  "category": "flat" | "plot" | "house_villa" | "shop" | "commercial",
   "transactionType": "resale" | "rent",
   "locality": string,
   "areaSqFt": number,

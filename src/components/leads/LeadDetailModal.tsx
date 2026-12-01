@@ -154,10 +154,9 @@ export const LeadDetailModal: React.FC<LeadDetailModalProps> = ({
       senderName: 'Sagar Madhukar kamble',
     });
     if (res.realSent) {
-      toast.success('Message delivered to WhatsApp & archived in CRM!');
-    } else if (res.waLink) {
-      toast.success('Message archived in CRM. Opening WhatsApp...');
-      window.open(res.waLink, '_blank', 'noopener,noreferrer');
+      toast.success('Message delivered to WhatsApp and archived in the CRM.');
+    } else {
+      toast.error(res.error || 'The paired WhatsApp line did not send this. Open the in-CRM chat and pair the line — the phone app stays closed.');
     }
     setWaInputText('');
     setWaSending(false);

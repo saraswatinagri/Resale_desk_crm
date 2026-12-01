@@ -47,7 +47,7 @@ export const RESALE_KIND_OPTIONS: Array<{ label: string; value: string; category
   { label: 'Flat', value: 'Flat', category: 'flat' },
   { label: 'Plot', value: 'Plot', category: 'plot' },
   { label: 'Farm / Agri', value: 'Farm/Agri', category: 'farmhouse' },
-  { label: 'Shop', value: 'Shop', category: 'commercial' },
+  { label: 'Shop', value: 'Shop', category: 'shop' },
   { label: 'Commercial / Office', value: 'Commercial', category: 'commercial' },
 ];
 
@@ -222,7 +222,8 @@ export function plotInterestToCategory(plotInterest?: string | null): PropertyCa
   if (v.includes('house') || v.includes('villa')) return 'house_villa';
   if (v.includes('plot') || v.includes('land')) return 'plot';
   if (v.includes('farm') || v.includes('agri')) return 'farmhouse';
-  if (v.includes('shop') || v.includes('commercial') || v.includes('office')) return 'commercial';
+  if (v.includes('shop') || v.includes('showroom') || v.includes('dukan')) return 'shop';
+  if (v.includes('commercial') || v.includes('office')) return 'commercial';
   return 'any';
 }
 
@@ -234,6 +235,8 @@ export function categoryToPlotInterest(cat: PropertyCategory | 'any'): string {
       return 'House/Villa';
     case 'plot':
       return 'Plot';
+    case 'shop':
+      return 'Shop';
     case 'farmhouse':
       return 'Farm/Agri';
     case 'commercial':

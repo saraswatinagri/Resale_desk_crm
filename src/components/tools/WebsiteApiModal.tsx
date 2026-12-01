@@ -287,7 +287,7 @@ export const WebsiteApiModal: React.FC<WebsiteApiModalProps> = ({ isOpen, onClos
 async function fetchProperties() {
   const params = new URLSearchParams({
     locality: 'Besa',
-    category: 'flat', // 'flat' | 'plot' | 'house_villa' | 'commercial'
+    category: 'flat', // 'flat' | 'plot' | 'house_villa' | 'shop' | 'commercial'
     minPrice: '3000000',
     maxPrice: '8000000',
     status: 'available',
@@ -314,7 +314,7 @@ async function fetchProperties() {
 async function fetchProperties() {
   const params = new URLSearchParams({
     locality: 'Besa',
-    category: 'flat', // 'flat' | 'plot' | 'house_villa' | 'commercial'
+    category: 'flat', // 'flat' | 'plot' | 'house_villa' | 'shop' | 'commercial'
     minPrice: '3000000',
     maxPrice: '8000000',
     status: 'available',

@@ -24,7 +24,8 @@ export const PROPERTY_CATEGORIES = [
   { value: 'flat', label: 'Apartment / Flat' },
   { value: 'house_villa', label: 'Independent House / Row House / Villa' },
   { value: 'plot', label: 'Residential Plot / Land (NMRDA / RL)' },
-  { value: 'commercial', label: 'Commercial Shop / Office Space' },
+  { value: 'shop', label: 'Shop / Retail Showroom' },
+  { value: 'commercial', label: 'Commercial Office / Godown' },
   { value: 'farmhouse', label: 'Farmhouse / Agri Agro Land' }
 ] as const;
 
@@ -34,6 +35,8 @@ export const BHK_OPTIONS = [
   '3 BHK',
   '4 BHK',
   '5+ BHK / Penthouse',
+  'Shop / Retail Unit',
+  'Commercial Space',
   'Plot / Open Land'
 ] as const;
 

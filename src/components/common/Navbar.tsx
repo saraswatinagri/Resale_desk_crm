@@ -8,11 +8,7 @@ import {
   PhoneCall,
   RefreshCw,
   LogOut,
-  UserCheck,
-  Flame,
-  ChevronDown,
   Shield,
-  ExternalLink
 } from 'lucide-react';
 import type { CrmUserProfile } from '../../types/crm';
 import type { CrmTab } from './Sidebar';
@@ -20,6 +16,7 @@ import type { CrmTab } from './Sidebar';
 interface NavbarProps {
   currentTab: CrmTab;
   onOpenAddLead: () => void;
+  onOpenOfficeCall: () => void;
   onOpenAddProperty: () => void;
   onOpenCalculator: () => void;
   onOpenTemplates: () => void;
@@ -37,6 +34,7 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   currentTab,
   onOpenAddLead,
+  onOpenOfficeCall,
   onOpenAddProperty,
   onOpenCalculator,
   onOpenTemplates,
@@ -75,16 +73,16 @@ export const Navbar: React.FC<NavbarProps> = ({
   const HeaderIcon = currentTab === 'properties' ? Building2 : PhoneCall;
 
   return (
-    <header className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-slate-200 px-2 sm:px-4 md:px-8 py-2 md:py-3.5 flex items-center justify-between z-30 shadow-xs gap-1.5 sm:gap-3 w-full max-w-full">
+      <header className="sticky top-0 bg-white/90 backdrop-blur-md border-b border-slate-200 px-3 md:px-8 py-2.5 md:py-3.5 flex items-center justify-between z-30 shadow-sm gap-2 w-full max-w-full">
       {/* Left: Title Cluster */}
-      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <div
           className={`hidden md:flex w-9 h-9 bg-gradient-to-br ${headerIconBg} rounded-xl shadow-lg items-center justify-center shrink-0`}
         >
           <HeaderIcon className="w-4 h-4 text-white" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-sm sm:text-base font-black text-slate-800 tracking-tight leading-none truncate max-w-[110px] xs:max-w-[170px] sm:max-w-none">
+          <h1 className="text-sm sm:text-base font-black text-slate-800 tracking-tight leading-none truncate">
             {currentTab === 'leads' && (activeDesk === 'resale' ? 'Resale Leads' : 'Plot Sales')}
             {currentTab === 'properties' && 'Properties & Inventory'}
             {currentTab === 'dashboard' && 'Dashboard Overview'}
@@ -114,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* OFFICE CALL / HOT LEAD BUTTON (EXACT SARASWATI NAGRI CRM) */}
         <button
           type="button"
-          onClick={onOpenAddLead}
+          onClick={onOpenOfficeCall}
           title="Office Call / Direct Hotline - Instant Lead Allotment to Sagar Sir"
           className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-gradient-to-r from-rose-600 via-orange-600 to-amber-500 text-white font-black text-xs shadow-md shadow-rose-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer shrink-0"
         >

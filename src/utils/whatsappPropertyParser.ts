@@ -58,7 +58,7 @@ export function parseWhatsAppPropertyMessage(messageText: string): ParsedPropert
     score += 10;
   }
 
-  // 2. Property Category (plot, flat, house_villa, commercial, farmhouse)
+  // 2. Property Category (plot, flat, house_villa, shop, commercial, farmhouse)
   if (
     lower.includes('plot') ||
     lower.includes('layout') ||
@@ -68,6 +68,15 @@ export function parseWhatsAppPropertyMessage(messageText: string): ParsedPropert
     lower.includes('commercial plot')
   ) {
     extracted.category = 'plot';
+    score += 25;
+  } else if (
+    lower.includes('shop') ||
+    lower.includes('showroom') ||
+    lower.includes('dukan') ||
+    lower.includes('gala') ||
+    lower.includes('retail space')
+  ) {
+    extracted.category = 'shop';
     score += 25;
   } else if (
     lower.includes('flat') ||
@@ -91,11 +100,9 @@ export function parseWhatsAppPropertyMessage(messageText: string): ParsedPropert
     score += 25;
   } else if (
     lower.includes('commercial') ||
-    lower.includes('shop') ||
     lower.includes('office') ||
     lower.includes('godown') ||
-    lower.includes('warehouse') ||
-    lower.includes('showroom')
+    lower.includes('warehouse')
   ) {
     extracted.category = 'commercial';
     score += 25;

@@ -79,6 +79,8 @@ export function formatPropertyForWhatsAppPost(
       ? 'NMRDA Plotted Layout'
       : property.category === 'house_villa'
       ? 'Independent Duplex Villa'
+      : property.category === 'shop'
+      ? 'Commercial Shop / Showroom'
       : property.category === 'commercial'
       ? 'Commercial Space'
       : `${property.bhk || '2/3 BHK'} Residential Flat`;

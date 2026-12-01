@@ -456,6 +456,12 @@ export const AddPropertyModal: React.FC<AddPropertyModalProps> = ({
     // Intelligent fallbacks for any missing or optional fields
     const defaultTitle = category === 'plot'
       ? `Residential Plot in ${locality}`
+      : category === 'shop'
+      ? `Commercial Shop in ${locality}`
+      : category === 'commercial'
+      ? `Commercial Space in ${locality}`
+      : category === 'farmhouse'
+      ? `Farmhouse in ${locality}`
       : `${bhk || '2/3 BHK'} ${category === 'house_villa' ? 'Villa / House' : 'Apartment'} in ${locality}`;
     const finalTitle = title.trim() || defaultTitle;
     const finalAddress = address.trim() || `${locality}, Nagpur, Maharashtra`;
@@ -505,7 +511,14 @@ export const AddPropertyModal: React.FC<AddPropertyModalProps> = ({
         maintenanceMonthly: Number(maintenanceMonthly) || 0,
         areaSqFt: finalAreaSqFt,
         carpetAreaSqFt: Number(carpetAreaSqFt) || undefined,
-        bhk: category === 'plot' ? 'Plot / Open Land' : (bhk || '3 BHK'),
+        bhk:
+          category === 'plot'
+            ? 'Plot / Open Land'
+            : category === 'shop'
+            ? 'Shop / Retail Unit'
+            : category === 'commercial'
+            ? 'Commercial Space'
+            : (bhk || '3 BHK'),
         bathrooms: Number(bathrooms) || 2,
         balconies: Number(balconies) || 1,
         floor: floor.trim() || 'Floor Available',
@@ -965,11 +978,24 @@ export const AddPropertyModal: React.FC<AddPropertyModalProps> = ({
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-1 block">
-                    Property Category
+                    Property Type
                   </label>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value as PropertyCategory)}
+                    onChange={(e) => {
+                      const nextCat = e.target.value as PropertyCategory;
+                      setCategory(nextCat);
+                      if (nextCat === 'shop') {
+                        setBhk('Shop / Retail Unit');
+                        setFloor('Ground Floor');
+                      } else if (nextCat === 'plot') {
+                        setBhk('Plot / Open Land');
+                      } else if (nextCat === 'commercial') {
+                        setBhk('Commercial Space');
+                      } else if (bhk === 'Shop / Retail Unit' || bhk === 'Plot / Open Land' || bhk === 'Commercial Space') {
+                        setBhk('3 BHK');
+                      }
+                    }}
                     className="w-full p-2.5 text-sm font-medium border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white"
                   >
                     {PROPERTY_CATEGORIES.map(c => (

@@ -21,7 +21,7 @@ import {
 import { ResaleProperty, PropertyStatus, SaraswatiProject } from '../../types/crm';
 import { generateWhatsAppLink, formatPropertyForWhatsAppPost } from '../../utils/formatters';
 import { toast } from '../../utils/toast';
-import { NAGPUR_LOCALITIES } from '../../data/constants';
+import { NAGPUR_LOCALITIES, PROPERTY_CATEGORIES } from '../../data/constants';
 
 interface PropertiesDeskProps {
   properties: ResaleProperty[];
@@ -51,6 +51,7 @@ export const PropertiesDesk: React.FC<PropertiesDeskProps> = ({
   const [inventoryTab, setInventoryTab] = useState<'resale' | 'layouts'>('resale');
   const [searchTerm, setSearchTerm] = useState('');
   const [localityFilter, setLocalityFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [transactionFilter, setTransactionFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -82,11 +83,12 @@ export const PropertiesDesk: React.FC<PropertiesDeskProps> = ({
         if (!match) return false;
       }
       if (localityFilter !== 'all' && prop.locality !== localityFilter) return false;
+      if (categoryFilter !== 'all' && prop.category !== categoryFilter) return false;
       if (statusFilter !== 'all' && prop.status !== statusFilter) return false;
       if (transactionFilter !== 'all' && prop.transactionType !== transactionFilter) return false;
       return true;
     });
-  }, [properties, searchTerm, localityFilter, statusFilter, transactionFilter]);
+  }, [properties, searchTerm, localityFilter, categoryFilter, statusFilter, transactionFilter]);
 
   const filteredProjects = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -227,7 +229,7 @@ export const PropertiesDesk: React.FC<PropertiesDeskProps> = ({
 
         {inventoryTab === 'resale' && (
           <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 flex-1 sm:flex-none min-w-0">
+            <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 flex-1 sm:flex-none min-w-0">
               <select
                 value={transactionFilter}
                 onChange={(e) => setTransactionFilter(e.target.value)}
@@ -236,6 +238,19 @@ export const PropertiesDesk: React.FC<PropertiesDeskProps> = ({
                 <option value="all">Buy &amp; Rent (All)</option>
                 <option value="resale">For Sale / Resale</option>
                 <option value="rent">For Rent / Lease</option>
+              </select>
+
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="w-full sm:w-auto px-2.5 sm:px-3 py-2 sm:py-2.5 bg-white border-none rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-amber-500 shadow-xs cursor-pointer truncate"
+              >
+                <option value="all">All Types</option>
+                {PROPERTY_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
               </select>
 
               <select

@@ -15,8 +15,10 @@ import {
 } from 'lucide-react';
 import {
   fetchWhatsAppSessions,
+  fetchWhatsAppGatewayHealth,
   requestWhatsAppInstanceQr,
   WhatsAppSession,
+  WhatsAppGatewayHealth,
 } from '../../services/whatsappService';
 import { useAuth } from '../../lib/auth-context';
 
@@ -43,6 +45,7 @@ export const WhatsAppConnectModal: React.FC<WhatsAppConnectModalProps> = ({
   const [pairingCode, setPairingCode] = useState<string | null>(null);
   const [loadingQr, setLoadingQr] = useState<boolean>(false);
   const [qrMessage, setQrMessage] = useState<string | null>(null);
+  const [gatewayHealth, setGatewayHealth] = useState<WhatsAppGatewayHealth | null>(null);
 
   const handleFetchQr = async (instanceName?: string) => {
     setShowQrBox(true);
@@ -72,8 +75,12 @@ export const WhatsAppConnectModal: React.FC<WhatsAppConnectModalProps> = ({
 
   const loadSessions = useCallback(async () => {
     setLoading(true);
-    const { sessions: fetched, activeSession } = await fetchWhatsAppSessions();
+    const [{ sessions: fetched, activeSession }, health] = await Promise.all([
+      fetchWhatsAppSessions(),
+      fetchWhatsAppGatewayHealth(),
+    ]);
     setSessions(fetched);
+    setGatewayHealth(health);
     if (activeSession && !selectedSessionId) {
       setSelectedSessionId(activeSession.id);
     }
@@ -217,6 +224,22 @@ export const WhatsAppConnectModal: React.FC<WhatsAppConnectModalProps> = ({
                   this verified line with automated backend 24/7 inquiry response.
                 </p>
               </div>
+
+              {gatewayHealth && !gatewayHealth.configured && (
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1.5">
+                  <p className="text-xs font-black flex items-center gap-1.5">
+                    <span>⚠️ Server Gateway API Keys Required</span>
+                  </p>
+                  <p className="text-[11px] leading-relaxed">
+                    Supabase shows <strong>{gatewayHealth.connectedCount ?? 0}</strong> connected session(s), but this CRM server does not have live WhatsApp gateway keys configured yet. Add these in <strong>Vercel → Environment Variables</strong> (and <code>.env</code>):
+                  </p>
+                  <p className="font-mono text-[10px] bg-white/80 border border-amber-200 rounded-lg px-2.5 py-1.5 font-bold">
+                    {gatewayHealth.missingKeys.length > 0
+                      ? gatewayHealth.missingKeys.join(', ')
+                      : 'EVOLUTION_API_URL, EVOLUTION_API_KEY (or META_PHONE_NUMBER_ID, META_ACCESS_TOKEN)'}
+                  </p>
+                </div>
+              )}
 
               {/* Connected Staff & Office Lines List */}
               <div className="space-y-2">

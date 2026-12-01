@@ -50,7 +50,7 @@ export const WhatsAppPropertyInboxModal: React.FC<WhatsAppPropertyInboxModalProp
   const [isLoading, setIsLoading] = useState(true);
   const [activeSession, setActiveSession] = useState<WhatsAppSession | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'flat' | 'plot' | 'house_villa' | 'commercial'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'flat' | 'plot' | 'house_villa' | 'shop' | 'commercial'>('all');
   const [publishedIds, setPublishedIds] = useState<Set<string>>(new Set());
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -115,6 +115,8 @@ export const WhatsAppPropertyInboxModal: React.FC<WhatsAppPropertyInboxModalProp
 
     const defaultTitle = ext.category === 'plot'
       ? `Residential Plot in ${locName}`
+      : ext.category === 'shop'
+      ? `Commercial Shop in ${locName}`
       : `${ext.bhk || '2/3 BHK'} ${ext.category === 'house_villa' ? 'Villa / House' : 'Flat'} in ${locName}`;
 
     const finalTitle = ext.title || defaultTitle;
@@ -311,6 +313,7 @@ export const WhatsAppPropertyInboxModal: React.FC<WhatsAppPropertyInboxModalProp
               { id: 'flat', label: 'Flats' },
               { id: 'plot', label: 'Plots' },
               { id: 'house_villa', label: 'Villas' },
+              { id: 'shop', label: 'Shops' },
               { id: 'commercial', label: 'Commercial' },
             ].map(tab => (
               <button

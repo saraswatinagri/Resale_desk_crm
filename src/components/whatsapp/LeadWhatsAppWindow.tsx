@@ -424,6 +424,13 @@ export const LeadWhatsAppWindow: React.FC<LeadWhatsAppWindowProps> = ({
       createdAt: new Date().toISOString(),
     };
 
+    if (!isConnected) {
+      setSending(false);
+      toast.error('WhatsApp line is not paired. Scan the QR inside the CRM — messages stay here, they do not open the phone app.');
+      onConnect();
+      return;
+    }
+
     setMessages((prev) => [...prev, optimisticMsg]);
     setChatMessage('');
 
@@ -442,15 +449,15 @@ export const LeadWhatsAppWindow: React.FC<LeadWhatsAppWindowProps> = ({
       if (res.realSent) {
         toast.success(`Delivered to ${leadName} (+91 ${phone10}) and archived in CRM.`);
       } else {
-        // Seamless WhatsApp dispatch so the client always gets the message
-        window.open(res.waLink, '_blank');
-        toast.success(`Message opened in WhatsApp for ${leadName} & archived in CRM!`);
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        setChatMessage(textToSend);
+        toast.error(res.error || 'The paired line did not accept this message. Stay in the CRM and pair WhatsApp again.');
+        onConnect();
       }
     } catch (err: any) {
-      const digits = phone.replace(/\D/g, '').slice(-10);
-      const waFallback = `https://wa.me/91${digits}?text=${encodeURIComponent(textToSend)}`;
-      window.open(waFallback, '_blank');
-      toast.success(`Opened in WhatsApp for ${leadName}`);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setChatMessage(textToSend);
+      toast.error(err?.message || 'Send failed. The chat stays inside the CRM.');
     } finally {
       setSending(false);
       setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
@@ -573,6 +580,16 @@ export const LeadWhatsAppWindow: React.FC<LeadWhatsAppWindowProps> = ({
           Discussing <span className="font-black text-slate-900">{leadName}</span> ·{' '}
           {lead?.preferredLocalities?.join(', ') || projectName}
         </div>
+
+        {!isConnected && !loading && (
+          <button
+            type="button"
+            onClick={onConnect}
+            className="mx-auto mb-2 w-full max-w-[94%] rounded-xl bg-white border border-amber-200 px-3 py-2 text-left text-[11px] font-semibold text-amber-900 shadow-xs cursor-pointer hover:bg-amber-50"
+          >
+            This chat sends only from the paired CRM WhatsApp line. Tap to scan the QR — the phone app will not open.
+          </button>
+        )}
 
         {loading ? (
           <div className="m-auto text-xs text-slate-500 font-medium flex items-center gap-2 py-8">
@@ -817,18 +834,6 @@ export const LeadWhatsAppWindow: React.FC<LeadWhatsAppWindowProps> = ({
               <Send className="w-4 h-4 ml-0.5" />
             )}
           </button>
-
-          {/* 1-Click Fallback to WhatsApp Web / Native Mobile WhatsApp */}
-          <a
-            href={`https://wa.me/91${phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(chatMessage || '')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-10 h-10 rounded-full border border-slate-200 bg-white hover:bg-emerald-50 text-emerald-700 flex items-center justify-center shadow-xs transition-colors cursor-pointer shrink-0 mb-0.5"
-            title="Open in WhatsApp Web / App directly with this message prefilled"
-            aria-label="Open in WhatsApp"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </a>
         </div>
       </div>
     </div>

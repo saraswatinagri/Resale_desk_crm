@@ -1,23 +1,86 @@
-import {
-  EVOLUTION_API_KEY,
-  EVOLUTION_API_URL,
-  isEvolutionConfigured,
-  isMetaConfigured,
-  META_ACCESS_TOKEN,
-  META_GRAPH_VERSION,
-  META_PHONE_NUMBER_ID,
-  setCorsHeaders,
-  supabaseAdmin,
-  WHATSAPP_PROVIDER,
-} from '../_lib/supabaseAdmin';
-import { e164India, last10, normalizeLeadPhone, RESALE_HEAD_PROFILE_ID } from '../../src/lib/whatsapp/phone';
+import { createClient } from '@supabase/supabase-js';
 
+const supabaseUrl =
+  process.env.VITE_SUPABASE_URL ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  'https://bdrmbhbzlbudpfvqdjga.supabase.co';
+const supabaseKey =
+  process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkcm1iaGJ6bGJ1ZHBmdnFkamdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NDk5MDQsImV4cCI6MjA5MDQyNTkwNH0.o9n1G_21xuYofTY2g0HqoGWU1tUAvyJ6bLCwoJH0pOY';
+
+const supabaseAdmin = createClient(supabaseUrl, supabaseKey);
+
+const EVOLUTION_API_URL = (
+  process.env.EVOLUTION_API_URL ||
+  process.env.VITE_EVOLUTION_API_URL ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+const EVOLUTION_API_KEY = (
+  process.env.EVOLUTION_API_KEY ||
+  process.env.VITE_EVOLUTION_API_KEY ||
+  ''
+).trim();
+
+const WHATSAPP_PROVIDER = (
+  process.env.WHATSAPP_PROVIDER ||
+  process.env.VITE_WHATSAPP_PROVIDER ||
+  'evolution'
+)
+  .trim()
+  .toLowerCase();
+const META_PHONE_NUMBER_ID = (process.env.META_PHONE_NUMBER_ID || '').trim();
+const META_ACCESS_TOKEN = (process.env.META_ACCESS_TOKEN || '').trim();
+const META_GRAPH_VERSION = (process.env.META_GRAPH_VERSION || 'v19.0').trim();
+
+const RESALE_HEAD_PROFILE_ID = 'a342167a-c988-49cc-b304-29aed3fc81b4';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_TEXT_LENGTH = 4096;
 
+function isPlaceholder(val: string): boolean {
+  const v = val.toLowerCase();
+  return !v || v.includes('your-evolution-host') || v.includes('your_evolution') || v.includes('changeme');
+}
+
+function isEvolutionConfigured(): boolean {
+  return !isPlaceholder(EVOLUTION_API_URL) && !isPlaceholder(EVOLUTION_API_KEY);
+}
+
+function isMetaConfigured(): boolean {
+  return Boolean(META_PHONE_NUMBER_ID && META_ACCESS_TOKEN);
+}
+
+function last10(raw?: string | null): string {
+  const digits = String(raw || '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+function normalizeLeadPhone(raw?: string | null): string | null {
+  const phone = last10(raw);
+  return phone.length === 10 ? phone : null;
+}
+
+function e164India(raw?: string | null): string {
+  const phone = last10(raw);
+  return phone ? `91${phone}` : '';
+}
+
 function generateWhatsAppLink(phone: string, text: string): string {
-  const digits = phone.replace(/\D/g, '').slice(-10);
+  const digits = last10(phone);
   return `https://wa.me/91${digits}?text=${encodeURIComponent(text)}`;
+}
+
+function setCorsHeaders(res: any) {
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, x-api-key, Authorization'
+  );
 }
 
 async function sendEvolutionText(instanceName: string, to: string, text: string) {
@@ -35,7 +98,7 @@ async function sendEvolutionText(instanceName: string, to: string, text: string)
     });
     const evoData = await evoRes.json().catch(() => null);
     if (!evoRes.ok) {
-      return { ok: false as const, error: evoData?.message || evoData?.error || `HTTP ${evoRes.status}` };
+      return { ok: false as const, error: evoData?.message || evoData?.error || `Evolution HTTP ${evoRes.status}` };
     }
     return {
       ok: true as const,
@@ -48,8 +111,7 @@ async function sendEvolutionText(instanceName: string, to: string, text: string)
 
 async function sendMetaText(to: string, text: string) {
   try {
-    const digits = to.replace(/\D/g, '').slice(-10);
-    const recipient = `91${digits}`;
+    const recipient = e164India(to);
     const metaRes = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${META_PHONE_NUMBER_ID}/messages`, {
       method: 'POST',
       headers: {
@@ -65,7 +127,7 @@ async function sendMetaText(to: string, text: string) {
     });
     const metaData = await metaRes.json().catch(() => null);
     if (!metaRes.ok) {
-      return { ok: false as const, error: metaData?.error?.message || `HTTP ${metaRes.status}` };
+      return { ok: false as const, error: metaData?.error?.message || `Meta HTTP ${metaRes.status}` };
     }
     return {
       ok: true as const,
@@ -125,7 +187,7 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { leadId, phone, text, senderAgentId } = req.body || {};
+    const { leadId, phone, text, senderAgentId, instanceName: requestedInstance } = req.body || {};
     const trimmed = String(text || '').trim();
 
     if (!trimmed) {
@@ -160,22 +222,25 @@ export default async function handler(req: any, res: any) {
       RESALE_HEAD_PROFILE_ID;
 
     let delivered = false;
+    let deliveryError: string | null = null;
+    let configured = false;
     let messageId = `RD_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    let instanceName = `agent_${ownerId}`;
+    let instanceName = String(requestedInstance || `agent_${ownerId}`);
     let waFrom: string | null = null;
     let providerName = WHATSAPP_PROVIDER || 'evolution';
 
-    // 1. Meta WhatsApp Cloud API branch
     if (WHATSAPP_PROVIDER === 'meta' && isMetaConfigured()) {
+      configured = true;
       providerName = 'meta';
       const metaRes = await sendMetaText(toPhone, trimmed);
       if (metaRes.ok) {
         delivered = true;
         if (metaRes.messageId) messageId = metaRes.messageId;
+      } else {
+        deliveryError = metaRes.error;
       }
-    } 
-    // 2. Evolution API branch
-    else if (isEvolutionConfigured()) {
+    } else if (isEvolutionConfigured()) {
+      configured = true;
       providerName = 'evolution';
       let { data: session } = await supabaseAdmin
         .from('whatsapp_sessions')
@@ -204,11 +269,19 @@ export default async function handler(req: any, res: any) {
         if (evoRes.ok) {
           delivered = true;
           if (evoRes.messageId) messageId = evoRes.messageId;
+        } else {
+          deliveryError = evoRes.error;
         }
+      } else {
+        deliveryError = 'No connected WhatsApp session in Supabase. Scan QR inside CRM WhatsApp Gateway.';
       }
+    } else {
+      deliveryError =
+        WHATSAPP_PROVIDER === 'meta'
+          ? 'Missing META_PHONE_NUMBER_ID or META_ACCESS_TOKEN in server environment variables.'
+          : 'Missing EVOLUTION_API_URL or EVOLUTION_API_KEY in server environment variables.';
     }
 
-    // 3. Always archive the message in CRM Supabase tables so conversations are never lost
     const now = new Date().toISOString();
     await archiveOutbound({
       provider: providerName,
@@ -244,12 +317,12 @@ export default async function handler(req: any, res: any) {
         .eq('id', lead.id);
     }
 
-    // Return success:
-    // If delivered via socket/Meta, delivered = true
-    // If gateway not active, delivered = false with waLink for seamless handoff
     return res.status(200).json({
       ok: true,
       delivered,
+      configured,
+      needsConfig: !configured,
+      error: deliveryError || undefined,
       messageId,
       instanceName,
       from: waFrom ? last10(waFrom) : null,

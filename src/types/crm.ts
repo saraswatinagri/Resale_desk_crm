@@ -4,6 +4,7 @@ export type PropertyCategory =
   | 'flat' 
   | 'house_villa' 
   | 'plot' 
+  | 'shop'
   | 'commercial' 
   | 'farmhouse';
 

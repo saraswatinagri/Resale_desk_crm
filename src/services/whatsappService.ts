@@ -65,17 +65,25 @@ export function formatPhoneDisplay(raw?: string | null): string {
   return raw.startsWith('+') ? raw : `+${digits}`;
 }
 
+function isPlaceholderConfig(val: string): boolean {
+  const v = val.trim().toLowerCase();
+  return !v || v.includes('your-evolution-host') || v.includes('your_evolution') || v.includes('changeme');
+}
+
 export function getEvolutionConfig() {
   const apiUrl = (
     import.meta.env.VITE_EVOLUTION_API_URL ||
     (typeof window !== 'undefined' && (window as any).__ENV__?.EVOLUTION_API_URL) ||
     ''
-  ).replace(/\/+$/, '');
+  )
+    .trim()
+    .replace(/\/+$/, '');
 
-  const apiKey =
+  const apiKey = (
     import.meta.env.VITE_EVOLUTION_API_KEY ||
     (typeof window !== 'undefined' && (window as any).__ENV__?.EVOLUTION_API_KEY) ||
-    '';
+    ''
+  ).trim();
 
   const provider = import.meta.env.VITE_WHATSAPP_PROVIDER || 'evolution';
 
@@ -83,8 +91,37 @@ export function getEvolutionConfig() {
     apiUrl,
     apiKey,
     provider,
-    isConfigured: Boolean(apiUrl && apiKey),
+    isConfigured: !isPlaceholderConfig(apiUrl) && !isPlaceholderConfig(apiKey),
   };
+}
+
+export interface WhatsAppGatewayHealth {
+  configured: boolean;
+  gatewayReachable?: boolean;
+  connected: boolean;
+  status: string;
+  provider: string;
+  connectedCount?: number;
+  missingKeys: string[];
+}
+
+export async function fetchWhatsAppGatewayHealth(): Promise<WhatsAppGatewayHealth | null> {
+  try {
+    const res = await fetch('/api/whatsapp/status');
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      configured: Boolean(data.configured),
+      gatewayReachable: Boolean(data.gatewayReachable),
+      connected: Boolean(data.connected),
+      status: String(data.status || 'disconnected'),
+      provider: String(data.provider || 'evolution'),
+      connectedCount: typeof data.connectedCount === 'number' ? data.connectedCount : undefined,
+      missingKeys: Array.isArray(data.missingKeys) ? data.missingKeys : [],
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -296,12 +333,21 @@ export async function requestWhatsAppInstanceQr(instanceName: string): Promise<{
     const res = await fetch(`/api/whatsapp/connect?instanceName=${encodeURIComponent(instanceName)}`);
     if (res.ok) {
       const data = await res.json();
+      if (data.configured === false || data.unsupported) {
+        return {
+          state: data.status || 'disconnected',
+          error: data.message || 'WhatsApp gateway keys are not configured on the server.',
+        };
+      }
       if (data.qrCode || data.pairingCode) {
         return {
           qrCode: data.qrCode,
           pairingCode: data.pairingCode,
           state: data.state,
         };
+      }
+      if (data.state === 'open' || data.state === 'connected') {
+        return { state: 'open' };
       }
     }
   } catch {
@@ -311,7 +357,10 @@ export async function requestWhatsAppInstanceQr(instanceName: string): Promise<{
   // 2. Direct Evolution API attempt if configured in client env
   const { apiUrl, apiKey, isConfigured } = getEvolutionConfig();
   if (!isConfigured) {
-    return { error: 'Evolution API not configured. Please set VITE_EVOLUTION_API_URL and VITE_EVOLUTION_API_KEY.' };
+    return {
+      error:
+        'Evolution API keys are not configured yet (set EVOLUTION_API_URL and EVOLUTION_API_KEY in Vercel Environment Variables).',
+    };
   }
 
   try {
@@ -391,6 +440,7 @@ export async function sendLeadWhatsAppMessage(params: {
           realSent,
           messageId: waMessageId,
           waLink: data.waLink || waLink,
+          error: !realSent ? data.error : undefined,
         };
       }
     }

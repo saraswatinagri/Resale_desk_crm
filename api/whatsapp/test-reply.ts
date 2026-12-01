@@ -1,5 +1,3 @@
-import { generateGeminiRealEstateReply, getGeminiApiKey } from '../../src/services/geminiService';
-
 function setCorsHeaders(res: any) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -8,6 +6,66 @@ function setCorsHeaders(res: any) {
     'Access-Control-Allow-Headers',
     'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization'
   );
+}
+
+async function generateReplyServerSide(params: {
+  message: string;
+  senderName: string;
+  locality: string;
+  budget: string;
+  apiKey: string;
+}) {
+  const { message, senderName, locality, budget, apiKey } = params;
+
+  if (apiKey && !apiKey.includes('your_gemini')) {
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    for (const model of models) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [
+                  {
+                    text: 'You are Riya, warm real estate sales concierge for Saraswati Nagri & Nagpur Properties Resale Desk. Reply in natural Hinglish (2-4 concise sentences). Mention verified NMRDA/RL plots in Lonara/Besa, flats, villas, or commercial shops in Nagpur, free Sunday site visit with car pickup, and ask a helpful follow-up question.',
+                  },
+                ],
+              },
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: `Client: ${senderName}, Preferred Locality: ${locality}, Budget: ${budget}\nMessage: "${message}"`,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: { temperature: 0.7, maxOutputTokens: 250 },
+            }),
+          }
+        );
+        if (res.ok) {
+          const json: any = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) {
+            return { replyText: text, source: 'gemini_api', modelUsed: model };
+          }
+        }
+      } catch {
+        // Fallback to next model
+      }
+    }
+  }
+
+  return {
+    replyText: `Namaste ${senderName} ji! 🙏 Saraswati Nagri & Nagpur Properties Resale Desk mein aapka swagat hai. ${locality} mein verified NMRDA/RL plots, 2/3 BHK flats aur commercial shops ${budget} range mein available hain. Kya main aapko matching options WhatsApp karoon aur Sunday site visit schedule karein? 📞 +91 89560 40220`,
+    source: 'fallback_template',
+    modelUsed: 'smart_nagpur_template',
+  };
 }
 
 export default async function handler(req: any, res: any) {
@@ -23,50 +81,31 @@ export default async function handler(req: any, res: any) {
     queryMessage || bodyMessage || 'Namaste, Saraswati Nagri 11 Lonara me plot rate kya hai?'
   ).trim();
 
-  const apiKey = String(req.query?.key || req.body?.key || getGeminiApiKey() || '').trim();
+  const envKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '').trim();
+  const apiKey = String(req.query?.key || req.body?.key || envKey || '').trim();
   const name = String(req.query?.name || req.body?.name || 'Kapil Gahukar').trim();
   const locality = String(req.query?.locality || req.body?.locality || 'Wardha Road, Nagpur').trim();
   const budget = String(req.query?.budget || req.body?.budget || '₹25L - ₹50L').trim();
-  const actionType = (req.query?.action || req.body?.action || 'reply') as any;
 
   try {
-    const aiResponse = await generateGeminiRealEstateReply({
+    const aiResponse = await generateReplyServerSide({
       message,
       senderName: name,
-      senderPhone: '9096058877',
-      leadStage: 'New Inquiry',
-      projectName: 'Saraswati Nagri 11 / Besa Corridors',
       locality,
       budget,
-      actionType,
-      customApiKey: apiKey,
+      apiKey,
     });
 
     return res.status(200).json({
       ok: true,
       service: 'Saraswati Nagri & Resale Desk WhatsApp Backend Auto-Reply',
-      hasApiKeyConfigured: Boolean(apiKey),
-      leadProfileUsed: {
-        name,
-        locality,
-        budget,
-        actionType,
-      },
+      hasApiKeyConfigured: Boolean(apiKey && !apiKey.includes('your_gemini')),
+      leadProfileUsed: { name, locality, budget },
       incomingClientMessage: message,
       autoReplySentToClient: aiResponse.replyText,
-      intentDetected: aiResponse.intent,
-      confidenceScore: aiResponse.confidence,
-      engine: aiResponse.source, // 'gemini_api' or 'fallback_template'
-      model: aiResponse.modelUsed || 'smart_nagpur_template',
+      engine: aiResponse.source,
+      model: aiResponse.modelUsed,
       timestamp: new Date().toISOString(),
-      liveWhatsAppFlow: {
-        step1: 'Client sends WhatsApp text to office line (+91 89560 40220)',
-        step2: 'Evolution API webhook triggers POST /api/whatsapp/webhook',
-        step3: 'Backend processes intent with Gemini AI Riya concierge using lead locality & budget',
-        step4: 'Evolution API sends auto-reply back to client WhatsApp within 2-3s',
-        step5: 'Full chat archived in Supabase public.whatsapp_messages & lead timeline'
-      },
-      howToTestAnyPrompt: 'Add ?message=Your+question&key=AIzaSy... to this URL in any browser'
     });
   } catch (err: any) {
     return res.status(500).json({
