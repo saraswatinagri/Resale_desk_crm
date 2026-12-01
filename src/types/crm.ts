@@ -173,7 +173,10 @@ export type CallOutcome =
   | 'Location Not Suitable'
   | 'Site Visit Done'
   | 'Requirement Closed'
-  | 'Not Interested';
+  | 'Not Interested'
+  | 'Noted'
+  | 'Call Logged'
+  | 'Message Logged';
 
 export interface CallLog {
   id: string;
@@ -181,6 +184,7 @@ export interface CallLog {
   caller: string;
   notes: string;
   outcome: CallOutcome;
+  type?: 'call' | 'whatsapp' | 'note';
   nextFollowUpDate?: string;
 }
 

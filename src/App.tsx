@@ -326,8 +326,10 @@ export function App() {
     }
 
     await reloadData();
-    const updatedLead = storage.getLeadById(leadId) || leads.find((l) => l.id === leadId);
-    if (updatedLead) setActiveLead(updatedLead);
+    if (!isLiveSupabase) {
+      const updatedLead = storage.getLeadById(leadId);
+      if (updatedLead) setActiveLead(updatedLead);
+    }
   };
 
   // Handler: Schedule Visit
@@ -613,6 +615,7 @@ export function App() {
           onScheduleVisit={handleScheduleVisit}
           onOpenWhatsAppChat={openWhatsAppForLead}
           onDeleteLead={handleDeleteLead}
+          onReloadData={reloadData}
         />
       )}
 

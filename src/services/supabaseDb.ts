@@ -462,7 +462,7 @@ export async function addCallLogInSupabase(
 
   const { error: intErr } = await supabase.from('lead_interactions').insert({
     lead_id: leadId,
-    type: 'call',
+    type: log.type || 'call',
     content: log.notes,
     outcome: log.outcome,
     scheduled_date: scheduledDate,
@@ -551,6 +551,126 @@ export async function scheduleVisitInSupabase(
     .eq('id', leadId);
 
   return {};
+}
+
+export async function updateLeadFieldsInSupabase(
+  leadId: string,
+  fields: Record<string, unknown>
+): Promise<{ error?: string }> {
+  if (!supabase) return { error: 'Supabase not configured' };
+  const { error } = await supabase.from('leads').update(fields).eq('id', leadId);
+  return error ? { error: error.message } : {};
+}
+
+export async function fetchLeadActivityFromSupabase(
+  leadId: string,
+  phone: string,
+  profiles: CrmUserProfile[] = []
+): Promise<Array<{
+  id: string;
+  lead_id: string;
+  type: string;
+  direction?: 'inbound' | 'outbound' | null;
+  content: string;
+  outcome?: string | null;
+  scheduled_date?: string | null;
+  scheduled_time?: string | null;
+  visit_location?: string | null;
+  wa_message_id?: string | null;
+  media_type?: string | null;
+  created_by?: string | null;
+  actor_name?: string | null;
+  created_at: string;
+}>> {
+  if (!supabase) return [];
+  const profileMap = new Map(profiles.map((p) => [p.id, p.fullName]));
+  const phone10 = normalizePhone10(phone);
+
+  const intPromise = supabase
+    .from('lead_interactions')
+    .select(
+      'id, lead_id, type, direction, content, outcome, scheduled_date, scheduled_time, visit_location, wa_message_id, media_type, created_by, created_at'
+    )
+    .eq('lead_id', leadId)
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  let waQuery = supabase
+    .from('whatsapp_messages')
+    .select('id, lead_id, direction, text, media_type, wa_message_id, message_timestamp, created_at')
+    .order('message_timestamp', { ascending: false })
+    .limit(120);
+
+  if (leadId && phone10) {
+    waQuery = waQuery.or(
+      `lead_id.eq.${leadId},chat_jid.ilike.%${phone10}%,from_number.ilike.%${phone10}%,to_number.ilike.%${phone10}%`
+    );
+  } else if (leadId) {
+    waQuery = waQuery.eq('lead_id', leadId);
+  }
+
+  const [{ data: intRows }, { data: waRows }] = await Promise.all([intPromise, waQuery]);
+
+  const seenIds = new Set<string>();
+  const seenSigs = new Set<string>();
+  const merged: Array<any> = [];
+
+  for (const row of (intRows || []) as Array<Record<string, unknown>>) {
+    const id = asStr(row.id);
+    const waMsgId = asStr(row.wa_message_id);
+    const content = asStr(row.content);
+    const createdAt = asStr(row.created_at, new Date().toISOString());
+    if (id) seenIds.add(id);
+    if (waMsgId) seenIds.add(waMsgId);
+    if (row.type === 'whatsapp') {
+      seenSigs.add(`${createdAt.slice(0, 16)}_${content}`);
+    }
+    const createdBy = asStr(row.created_by) || null;
+    merged.push({
+      id,
+      lead_id: asStr(row.lead_id, leadId),
+      type: asStr(row.type, 'note'),
+      direction: (asStr(row.direction) as 'inbound' | 'outbound') || null,
+      content,
+      outcome: asStr(row.outcome) || null,
+      scheduled_date: asStr(row.scheduled_date) || null,
+      scheduled_time: asStr(row.scheduled_time) || null,
+      visit_location: asStr(row.visit_location) || null,
+      wa_message_id: waMsgId || null,
+      media_type: asStr(row.media_type) || null,
+      created_by: createdBy,
+      actor_name: createdBy ? profileMap.get(createdBy) || null : null,
+      created_at: createdAt,
+    });
+  }
+
+  for (const row of (waRows || []) as Array<Record<string, unknown>>) {
+    const id = asStr(row.id);
+    const waMsgId = asStr(row.wa_message_id);
+    const text = asStr(row.text) || (row.media_type ? `[${asStr(row.media_type)}]` : '');
+    const ts = asStr(row.message_timestamp) || asStr(row.created_at) || new Date().toISOString();
+    if (seenIds.has(id) || (waMsgId && seenIds.has(waMsgId))) continue;
+    if (seenSigs.has(`${ts.slice(0, 16)}_${text}`)) continue;
+
+    merged.push({
+      id,
+      lead_id: asStr(row.lead_id, leadId),
+      type: 'whatsapp',
+      direction: (asStr(row.direction) as 'inbound' | 'outbound') || 'outbound',
+      content: text,
+      outcome: asStr(row.direction) === 'inbound' ? 'whatsapp_received' : 'whatsapp_sent',
+      scheduled_date: null,
+      scheduled_time: null,
+      visit_location: null,
+      wa_message_id: waMsgId || null,
+      media_type: asStr(row.media_type) || null,
+      created_by: null,
+      actor_name: null,
+      created_at: ts,
+    });
+  }
+
+  return merged;
 }
 
 export async function deleteLeadInSupabase(leadId: string): Promise<{ error?: string }> {
