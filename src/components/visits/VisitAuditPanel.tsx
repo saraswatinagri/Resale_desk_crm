@@ -57,7 +57,7 @@ export const VisitAuditPanel: React.FC<VisitAuditPanelProps> = ({ onOpenLeadByPh
       // 2. Fetch leads for matching
       const { data: leadRows, error: leadsErr } = await supabaseDb
         .from('leads')
-        .select('id, lead_number, name, phone, status, site_visit_date, assigned_to');
+        .select('id, lead_no, name, phone, status, site_visit_date, assigned_to');
 
       if (leadsErr) throw leadsErr;
 
@@ -85,7 +85,7 @@ export const VisitAuditPanel: React.FC<VisitAuditPanelProps> = ({ onOpenLeadByPh
         if (last10 && !leadsByLast10.has(last10)) {
           leadsByLast10.set(last10, {
             id: l.id,
-            leadNo: l.lead_number,
+            leadNo: l.lead_no,
             name: l.name,
             phone: l.phone,
             status: l.status,

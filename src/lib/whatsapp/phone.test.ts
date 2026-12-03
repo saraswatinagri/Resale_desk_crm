@@ -8,7 +8,7 @@ import {
   normalizeLeadPhone,
   pickBestLeadMatch,
   shouldArchiveGroupMessage,
-} from './phone';
+} from './phone.ts';
 
 assert.equal(last10('+91 89560 40220'), '8956040220');
 assert.equal(normalizeLeadPhone('918956040220'), '8956040220');

@@ -203,7 +203,7 @@ export const SiteVisitsDesk: React.FC<SiteVisitsDeskProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Assigned Incharge:</span>
+                      <span className="text-slate-500">Executive:</span>
                       <span className="font-semibold text-slate-800">{visit.agent}</span>
                     </div>
 

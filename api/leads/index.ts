@@ -13,6 +13,21 @@ const supabaseKey =
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+const RESALE_HEAD_PROFILE_ID = 'a342167a-c988-49cc-b304-29aed3fc81b4';
+
+const RESALE_INTENTS = new Set([
+  'wants to sell their property (house/villa/farm)',
+  'wants to buy a property (resale)',
+  'wants to rent a property',
+  'wants to rent out their property',
+]);
+
+function isResalePropertyType(val?: string | null): boolean {
+  if (!val) return false;
+  const v = val.trim().toLowerCase();
+  return RESALE_INTENTS.has(v) || v.includes('resale') || v.includes('sell') || v.includes('rent');
+}
+
 function setCorsHeaders(res: any) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -47,7 +62,11 @@ export default async function handler(req: any, res: any) {
         message,
         source = 'Website',
         intent = 'Wants to Buy a Property (Resale)',
+        propertyType,
       } = body;
+
+      const resolvedIntent = String(propertyType || intent || 'Wants to Buy a Property (Resale)').trim();
+      const resaleLead = isResalePropertyType(resolvedIntent) || /resale/i.test(`${source} ${propertyName || ''} ${message || ''}`);
 
       if (!name || !phone) {
         return res.status(400).json({
@@ -69,7 +88,7 @@ export default async function handler(req: any, res: any) {
       // Check if lead already exists for this phone in Saraswati Nagri
       const { data: existing } = await supabase
         .from('leads')
-        .select('id, name, status')
+        .select('id, name, status, assigned_to, property_type')
         .eq('phone', digits)
         .limit(1)
         .maybeSingle();
@@ -84,36 +103,55 @@ export default async function handler(req: any, res: any) {
           created_at: now,
         });
 
+        const existingUpdate: Record<string, unknown> = {
+          last_contacted_at: now,
+          last_activity_at: now,
+          updated_at: now,
+        };
+        if (resaleLead || !existing.assigned_to) {
+          existingUpdate.assigned_to = RESALE_HEAD_PROFILE_ID;
+        }
+        if (resaleLead && !isResalePropertyType(existing.property_type)) {
+          existingUpdate.property_type = resolvedIntent;
+          existingUpdate.follow_up_date = null;
+        }
+
         await supabase
           .from('leads')
-          .update({
-            last_contacted_at: now,
-            updated_at: now,
-          })
+          .update(existingUpdate)
           .eq('id', existing.id);
 
         return res.status(200).json({
           success: true,
-          message: 'Enquiry received. Our sales executive will contact you shortly.',
+          message: 'Enquiry received. Sagar Sir (Resale Desk) will contact you shortly.',
           leadId: existing.id,
+          assignedTo: RESALE_HEAD_PROFILE_ID,
           isExisting: true,
         });
       }
 
-      // Create new lead in public.leads
+      // Create new lead in public.leads — all website resale leads auto-route to Sagar Sir
       const leadPayload = {
         name: String(name).trim(),
         phone: digits,
+        whatsapp: digits,
         email: email ? String(email).trim().toLowerCase() : null,
         entity: 'Saraswati Nagri',
         source: source || 'Website',
-        property_type: intent,
+        property_type: resolvedIntent,
         plot_interest: propertyName || locality || 'Resale Property',
         location_preference: locality || 'Nagpur',
+        budget: budget ? String(budget) : null,
         budget_min: Number(budgetMin || 0),
         budget_max: Number(budgetMax || 0),
         status: 'New Inquiry',
-        notes: message ? `Website Message: ${message}${propertyName ? ` | Property: ${propertyName}` : ''}` : `Website Enquiry for ${propertyName || locality || 'Resale'}`,
+        assigned_to: RESALE_HEAD_PROFILE_ID,
+        follow_up_date: resaleLead ? null : now,
+        stage_changed_at: now,
+        last_activity_at: now,
+        notes: message
+          ? `Website Message: ${message}${propertyName ? ` | Property: ${propertyName}` : ''}`
+          : `Website Enquiry for ${propertyName || locality || 'Resale'}`,
         created_at: now,
         updated_at: now,
       };

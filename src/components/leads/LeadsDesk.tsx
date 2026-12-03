@@ -208,6 +208,15 @@ export const LeadsDesk: React.FC<LeadsDeskProps> = ({
     const fu = lead.nextFollowUp?.slice(0, 10);
     const open = lead.stage !== 'closed' && lead.stage !== 'lost';
     if (!open) return null;
+    if (isResaleIntent(lead.intent)) {
+      if (lead.stage === 'visit_scheduled') {
+        return { label: 'Site visit confirm karo', tone: 'bg-violet-50 text-violet-700 border-violet-200' };
+      }
+      if (!lead.lastContactedAt && (!lead.callLogs || lead.callLogs.length === 0)) {
+        return { label: 'Pehli call / WhatsApp karo', tone: 'bg-sky-50 text-sky-700 border-sky-200' };
+      }
+      return { label: 'Property match / visit follow-up', tone: 'bg-teal-50 text-teal-700 border-teal-200' };
+    }
     if (fu && fu < todayStr) return { label: 'Overdue follow-up', tone: 'bg-rose-50 text-rose-700 border-rose-200' };
     if (fu === todayStr) return { label: 'Aaj follow-up', tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
     if (lead.stage === 'new' || lead.stage === 'contacted') return { label: 'Pehli call / follow-up set karo', tone: 'bg-sky-50 text-sky-700 border-sky-200' };
@@ -670,10 +679,7 @@ export const LeadsDesk: React.FC<LeadsDeskProps> = ({
                       <div className="flex items-center gap-1.5 min-w-0">
                         <UserCircle className="w-4 h-4 shrink-0 text-purple-600" />
                         <span className="text-[10px] font-black text-slate-700 truncate flex items-center gap-1">
-                          Sagar Madhukar kamble
-                          <span className="text-[8px] font-black uppercase text-purple-700 bg-purple-100/70 border border-purple-200/80 px-1 py-0.2 rounded">
-                            Resale Incharge
-                          </span>
+                          {lead.assignedTo || 'Sagar Madhukar kamble'}
                         </span>
                       </div>
 

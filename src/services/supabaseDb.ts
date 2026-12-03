@@ -401,7 +401,7 @@ export async function createLeadInSupabase(
     score_label: scoreLabel,
     assigned_to: targetAssignedToId,
     created_by: targetCreatedBy,
-    follow_up_date: leadData.nextFollowUp || null,
+    follow_up_date: isResale ? null : (leadData.nextFollowUp || null),
     notes: leadData.notes || null,
   };
 
@@ -676,11 +676,9 @@ export async function fetchLeadActivityFromSupabase(
 export async function deleteLeadInSupabase(leadId: string): Promise<{ error?: string }> {
   if (!supabase) return { error: 'Supabase not configured' };
   try {
-    // Defensively clean child references so foreign key constraints don't reject delete
+    // Clean child references present in the shared Supabase schema
     await Promise.allSettled([
       supabase.from('lead_interactions').delete().eq('lead_id', leadId),
-      supabase.from('call_logs').delete().eq('lead_id', leadId),
-      supabase.from('site_visits').delete().eq('lead_id', leadId),
       supabase.from('whatsapp_messages').delete().eq('lead_id', leadId),
     ]);
 

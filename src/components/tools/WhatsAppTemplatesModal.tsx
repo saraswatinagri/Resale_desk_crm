@@ -31,13 +31,13 @@ const TEMPLATES: TemplateItem[] = [
     id: 't-1',
     title: 'New Lead Welcome & Introduction (Nagpur Resale Desk)',
     category: 'inquiry',
-    template: `Namaste {ClientName} ji,\n\nThank you for reaching out to *Nagpur Properties & Saraswati Nagri Resale Desk*.\n\nWe noted your requirement for a *{Requirement}* in Nagpur (Preferred: *{Locality}*, Budget: *{Budget}*).\n\nWe have verified, clear-title properties currently available with NMRDA sanction and loan pre-approvals.\n\nWhen would be a convenient time for a brief 2-minute phone call to understand your specific preferences (floor, facing, possession)?\n\n- {AgentName}\nResale Desk Head | Nagpur Properties & Saraswati Nagri\n📱 {AgentPhone}`
+    template: `Namaste {ClientName} ji,\n\nThank you for reaching out to *Nagpur Properties & Saraswati Nagri Resale Desk*.\n\nWe noted your requirement for a *{Requirement}* in Nagpur (Preferred: *{Locality}*, Budget: *{Budget}*).\n\nWe have verified, clear-title properties currently available with NMRDA sanction and loan pre-approvals.\n\nWhen would be a convenient time for a brief 2-minute phone call to understand your specific preferences (floor, facing, possession)?\n\n- {AgentName}\nNagpur Properties & Saraswati Nagri\n📱 {AgentPhone}`
   },
   {
     id: 't-2',
     title: 'Site Visit Confirmation with Address & Google Maps',
     category: 'visit',
-    template: `Namaste {ClientName} ji,\n\nYour property site visit is confirmed!\n\n📍 *Property:* {PropertyTitle}\n🗺️ *Location:* {Address}, {Locality}\n📅 *Date:* {Date}\n⏰ *Time:* {Time}\n👤 *Field Incharge:* {AgentName} (📱 {AgentPhone})\n\nOur executive will meet you at the location. Please feel free to call if you need directions or want to adjust the timing.\n\nLooking forward to showing you the property!\n\n- Nagpur Properties & Saraswati Nagri Team`
+    template: `Namaste {ClientName} ji,\n\nYour property site visit is confirmed!\n\n📍 *Property:* {PropertyTitle}\n🗺️ *Location:* {Address}, {Locality}\n📅 *Date:* {Date}\n⏰ *Time:* {Time}\n👤 *Executive:* {AgentName} (📱 {AgentPhone})\n\nOur executive will meet you at the location. Please feel free to call if you need directions or want to adjust the timing.\n\nLooking forward to showing you the property!\n\n- Nagpur Properties & Saraswati Nagri Team`
   },
   {
     id: 't-3',

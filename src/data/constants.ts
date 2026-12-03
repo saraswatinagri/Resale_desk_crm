@@ -88,7 +88,7 @@ export const COMMON_AMENITIES = [
 ];
 
 export const SALES_AGENTS = [
-  { id: 'sagark', name: 'Sagar Madhukar kamble', phone: '8275437826', role: 'Sales Agent (Resale Desk Head)' },
+  { id: 'sagark', name: 'Sagar Madhukar kamble', phone: '8275437826', role: 'Sales Agent' },
   { id: 'anirudhat', name: 'Aniruddha Purnachandra Thakre', phone: '9823388866', role: 'Team Lead' },
   { id: 'ishai', name: 'PRACHI RAJESH INGLE', phone: '9307110281', role: 'Team Lead' },
   { id: 'sanjayd', name: 'Sanjay dineah deshpande', phone: '9699193453', role: 'Team Lead' },

@@ -200,7 +200,7 @@ export const CallOutcomePromptModal: React.FC<CallOutcomePromptModalProps> = ({
       await onSaveOutcome(lead.id, {
         caller: callerName,
         outcome: 'Invalid Number',
-        notes: 'Call outcome: Invalid number recorded by Sagar Madhukar kamble',
+        notes: `Call outcome: Invalid number recorded by ${callerName}`,
         nextFollowUpDate: undefined,
       });
       onClose();
